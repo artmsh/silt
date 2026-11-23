@@ -7,6 +7,7 @@
 (ffi/defcfn ^:private open-v2       "sqlite3_open_v2"       [:string :pointer :int :pointer] :int)
 (ffi/defcfn close                   "sqlite3_close_v2"      [:pointer] :int)
 (ffi/defcfn ^:private errmsg        "sqlite3_errmsg"        [:pointer] :string)
+(ffi/defcfn ^:private exec          "sqlite3_exec"          [:pointer :string :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private prepare-v2    "sqlite3_prepare_v2"    [:pointer :string :int :pointer :pointer] :int)
 (ffi/defcfn ^:private step          "sqlite3_step"          [:pointer] :int)
 (ffi/defcfn ^:private finalize      "sqlite3_finalize"      [:pointer] :int)
@@ -35,17 +36,20 @@
     (throw (ex-info (errmsg db) {:code rc}))))
 
 (defn open
-  "Opens file, creating it if need be, and returns the connection."
-  [file]
+  "Opens file, creating it if need be, and returns the connection. With
+  {:read-only true} the file must exist and the connection cannot write."
+  ([file] (open file {}))
+  ([file {:keys [read-only]}]
   (with-open [arena (ffi/confined-arena)]
-    (let [out (ffi/alloc arena :pointer)
-          rc  (open-v2 file out 6 ffi/null) ; SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
-          db  (ffi/read out :pointer)]
+    (let [out   (ffi/alloc arena :pointer)
+          flags (if read-only 1 6)          ; SQLITE_OPEN_READONLY, or READWRITE | CREATE
+          rc    (open-v2 file out flags ffi/null)
+          db    (ffi/read out :pointer)]
       (when-not (zero? rc)
         (let [message (errmsg db)]
           (close db)
           (throw (ex-info (str file ": " message) {:code rc}))))
-      db)))
+      db))))
 
 (defn- bind! [db stmt params]
   (doseq [[i v] (map-indexed vector params)
@@ -90,6 +94,13 @@
 
 (defn execute-one! [db query]
   (first (execute! db query)))
+
+(defn execute-script!
+  "Runs every statement of sql, a string of ;-separated statements without
+  parameters, on db; returns nil. Stops at the first statement that fails."
+  [db sql]
+  (check db (exec db sql ffi/null ffi/null ffi/null))
+  nil)
 
 (defmacro with-transaction
   "Runs body between BEGIN IMMEDIATE and COMMIT on db, and rolls back instead

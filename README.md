@@ -17,7 +17,9 @@ Stage: early, personal use. Requires babashka with `babashka.ffi` and the system
 (sqlite/execute! db ["SELECT id, name FROM tag WHERE name = ?" "sea"]) ; => [{:id 1 :name "sea"}]
 (sqlite/execute-one! db ["SELECT count(*) AS n FROM tag"])
 (sqlite/with-transaction db (sqlite/execute! db ["DELETE FROM tag"]))
+(sqlite/execute-script! db "CREATE TABLE a (x); CREATE INDEX a_x ON a (x);") ; several statements, no parameters
 (sqlite/close db)
+(sqlite/open "app.db" {:read-only true})          ; the file must exist; writes fail with :code 8
 ```
 
 Parameters bind by type: nil, string, byte array, double, else int64. Columns come back as long, double, string, byte array or nil.
