@@ -1,0 +1,3 @@
+{:paths ["src"]
+ ;; silt.tarn needs tarn; silt.sqlite needs nothing.
+ :aliases {:tarn {:extra-deps {art/tarn {:local/root "../tarn"}}}}}

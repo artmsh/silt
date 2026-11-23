@@ -1,0 +1,6 @@
+{:paths ["src" "test"]
+ :deps  {art/tarn {:local/root "../tarn"}}
+ :tasks {test {:doc      "Runs silt.sqlite and silt.tarn tests; silt.tarn against ../tarn/chinook.sqlite"
+               :requires ([clojure.test :as t] [silt.sqlite-test] [silt.tarn-test])
+               :task     (let [{:keys [fail error]} (t/run-tests 'silt.sqlite-test 'silt.tarn-test)]
+                           (System/exit (if (zero? (+ fail error)) 0 1)))}}}
