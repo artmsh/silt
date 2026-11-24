@@ -26,7 +26,7 @@ Parameters bind by type: nil, string, byte array, double, else int64. Columns co
 
 ## tarn
 
-`silt.tarn/query` compiles a `tarn.ast` tree with `tarn.sql` and runs it on a silt connection. tarn is not a dependency of `silt.sqlite`; add it yourself, or use the `:tarn` alias from `deps.edn`.
+`silt.tarn/query` compiles a `tarn.ast` tree with `tarn.sql` and runs it on a silt connection. `silt.tarn/run` evaluates the same tree with tarn's closure interpreter instead: it reads each leaf the tree names once from the connection and returns rows in the same shape, so the two can be compared as sets. tarn is not a dependency of `silt.sqlite`; add it yourself, or use the `:tarn` alias from `deps.edn`.
 
 ```clojure
 (require '[silt.tarn :as tarn] '[tarn.ast :refer [s eq]])
@@ -34,11 +34,12 @@ Parameters bind by type: nil, string, byte array, double, else int64. Columns co
              :country          {:table "Customer" :key "CustomerId" :val "Country"}})
 (tarn/query db schema (-> :invoice-customer (s :country) (eq "Brazil")))
 ;; => [[x v] ...], or flat [x v1 .. vn] for a tree built with both
+(= (set (tarn/query db schema tree)) (set (tarn/run db schema tree)))
 ```
 
 ## Test
 
-`bb test` runs the sqlite round-trip tests and tarn.part4's three queries against `../tarn/chinook.sqlite` (override with `CHINOOK`), checked against hand-written SQL.
+`bb test` runs the sqlite round-trip tests and tarn.part4's three queries against `../tarn/chinook.sqlite` (override with `CHINOOK`), checked against hand-written SQL and through both interpreters.
 
 ## License
 
