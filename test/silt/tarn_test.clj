@@ -50,6 +50,7 @@
     (fn [db]
       (let [got (tarn/query db schema bought-in-brazil)]
         (is (= 190 (count got)))
+        (is (= (set got) (set (tarn/run db schema bought-in-brazil))) "closures agree with SQL")
         (is (= (rows db "SELECT il.InvoiceLineId AS x, t.Name AS a, ar.Name AS b
                          FROM InvoiceLine il JOIN Invoice i ON il.InvoiceId = i.InvoiceId
                          JOIN Customer c ON i.CustomerId = c.CustomerId
@@ -62,9 +63,10 @@
 (deftest big-in-brazil-as-tarn-prints-it
   (with-chinook
     (fn [db]
-      (is (= #{[18 9 "Chico Science & Nação Zumbi"] [88 9 "Guns N' Roses"]
-               [113 11 "Os Paralamas Do Sucesso"] [118 11 "Pearl Jam"]}
-             (set (tarn/query db schema big-in-brazil)))))))
+      (let [want #{[18 9 "Chico Science & Nação Zumbi"] [88 9 "Guns N' Roses"]
+                   [113 11 "Os Paralamas Do Sucesso"] [118 11 "Pearl Jam"]}]
+        (is (= want (set (tarn/query db schema big-in-brazil))))
+        (is (= want (set (tarn/run db schema big-in-brazil))) "closures agree with SQL")))))
 
 (deftest revenue-to-the-cent
   (with-chinook
@@ -74,4 +76,5 @@
         (is (= 24 (count got)))
         (is (= (cents (rows db "SELECT c.Country, sum(i.Total) FROM Invoice i
                                 JOIN Customer c ON i.CustomerId = c.CustomerId GROUP BY c.Country"))
-               (cents got)))))))
+               (cents got)))
+        (is (= (cents got) (cents (tarn/run db schema revenue))) "closures agree with SQL to the cent")))))
